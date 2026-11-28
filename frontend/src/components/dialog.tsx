@@ -20,6 +20,42 @@ type DialogProps = {
   actions?: ReactNode;
 };
 
+const FOCUSABLE =
+  "input:not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled]),a[href]";
+
+/**
+ * Puts focus back on the control that opened a dialog. A write's button is
+ * disabled while it sends, so wait a moment for it; if it stays disabled
+ * (a form that cleared itself), focus the first usable control in the same
+ * form or section instead. Leaves focus alone if the person moved it.
+ */
+function returnFocus(el: HTMLElement | null) {
+  if (!el) return;
+  const started = Date.now();
+  const attempt = () => {
+    const lost =
+      document.activeElement === null ||
+      document.activeElement === document.body;
+    if (!lost) return;
+    if (el.isConnected && !(el as HTMLButtonElement).disabled) {
+      el.focus();
+      return;
+    }
+    if (el.isConnected && Date.now() - started < 1500) {
+      setTimeout(attempt, 150);
+      return;
+    }
+    const near = el.closest("form, section, li");
+    const fallback = near?.isConnected
+      ? [...near.querySelectorAll<HTMLElement>(FOCUSABLE)].find(
+          (e) => e.offsetParent !== null,
+        )
+      : null;
+    fallback?.focus();
+  };
+  requestAnimationFrame(attempt);
+}
+
 /**
  * A modal dialog on the native <dialog> element, which traps focus, closes on
  * Escape and returns focus to the button that opened it.
@@ -36,11 +72,21 @@ export function Dialog({
   const titleId = useId();
   const descriptionId = useId();
 
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      opener.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      dialog.showModal();
+    }
+    if (!open && dialog.open) {
+      dialog.close();
+      returnFocus(opener.current);
+    }
   }, [open]);
 
   // `open` is the only source of truth. Escape is handled in onKeyDown below

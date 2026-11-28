@@ -23,6 +23,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-full flex-1">
+      <a
+        href="#main"
+        onClick={(e) => {
+          // Move focus, not just the scroll, so the next Tab is in the page.
+          e.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
+        className="sr-only z-50 rounded-control bg-primary px-4 py-2 font-label text-body font-semibold text-on-primary focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
       <aside className="sticky top-0 hidden h-dvh w-sidebar shrink-0 flex-col gap-10 overflow-y-auto px-4 py-6 lg:flex">
         <Link href="/dashboard" className="self-start rounded-control px-3">
           <Logo />
@@ -84,7 +95,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </header>
 
-        <main className="w-full max-w-content flex-1 px-4 py-8 sm:px-6 lg:px-12 lg:py-10">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="w-full max-w-content flex-1 px-4 py-8 outline-none sm:px-6 lg:px-12 lg:py-10"
+        >
           {children}
         </main>
       </div>
