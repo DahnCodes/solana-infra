@@ -226,7 +226,6 @@ export default function Landing() {
                 {program}
               </a>
             </span>
-            <span>Demo video: added after recording.</span>
           </div>
           <div className="flex flex-col gap-1 md:items-end">
             <a

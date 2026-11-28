@@ -35,6 +35,8 @@ The app runs in one of two modes, set by `NEXT_PUBLIC_DATA_MODE`:
 - **`mock` (default):** an in-memory chain that runs the program's own rules (ported from the Rust and tested), seeded with a day of history. The sidebar's demo box lets you act as the admin, the guardian or a user, move the clock forward, reset, and simulate an RPC outage. Connecting a real wallet makes it a fresh user in the demo. Nothing is sent anywhere.
 - **`live`:** reads and writes the deployed program on devnet with your wallet (Phantom, Solflare or Backpack), and reads alerts from the monitor API.
 
+The hosted demo and the demo video use demo data. The live client is written (every Breakglass read and write, decoded from the program's IDL, with registration checked against devnet by simulation), but no protocol is registered with the devnet program yet, so live mode shows each page as "not registered" until one is.
+
 Devnet programs:
 
 | Program                | Address                                        |

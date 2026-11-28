@@ -11,7 +11,7 @@ const rows: [string, string][] = [
   ["RPC URL", env.rpcUrl],
   ["Breakglass program", env.breakglassProgramId],
   ["Protected program", env.protectedProgramId],
-  ["USDC mint", env.usdcMint ?? "Not set yet (checkpoint B)"],
+  ["USDC mint", env.usdcMint ?? "Not set"],
   ["Monitor API", env.monitorApiUrl],
 ];
 

@@ -19,7 +19,7 @@ type Note = { tone: "ok" | "problem"; text: string } | null;
 /**
  * Funds a new wallet for the demo: devnet SOL for transaction fees (a real
  * devnet airdrop) and test USDC to deposit (mock USDC in mock mode; the
- * backend's test mint in live mode, after checkpoint B).
+ * backend's test mint in live mode, once it is deployed).
  */
 export function Faucet() {
   const { publicKey } = useWallet();
