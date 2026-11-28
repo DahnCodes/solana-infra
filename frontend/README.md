@@ -70,6 +70,16 @@ The app reads its settings from `NEXT_PUBLIC_` environment variables, through `s
 
 A value that is set but invalid (a typo in the cluster, a malformed address) stops the app with a message naming the variable. `/setup` shows the configuration the app is reading.
 
+## Deploy (Vercel)
+
+`vercel.json` pins pnpm 12.23.0 for the install and build. In Vercel:
+
+1. **Add New Project** and import `DahnCodes/solana-infra`.
+2. Set **Root Directory** to `frontend`. Vercel detects Next.js; leave the commands to `vercel.json`. Node.js 22 or later.
+3. Set the production branch to `frontend` (or deploy that branch).
+4. Environment variables: none are needed for the demo (it runs on demo data). For devnet, add `NEXT_PUBLIC_DATA_MODE=live`, and `NEXT_PUBLIC_MONITOR_API_URL` once the monitor is hosted.
+5. Deploy, open the link with a fresh browser profile, and put the link at the top of this README.
+
 ## Scripts
 
 | Command          | What it does                                                   |
