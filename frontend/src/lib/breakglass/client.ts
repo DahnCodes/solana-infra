@@ -22,6 +22,7 @@ import type {
   Position,
   ProtocolConfig,
 } from "./accounts.ts";
+import type { ErrorSource } from "./errors.ts";
 import type { BreakglassEvent, BreakglassEventRecord } from "./events.ts";
 import type {
   AckRequest,
@@ -65,13 +66,15 @@ export type ClaimResult = TxResult & { decision: "allow" | "hold" };
 /**
  * A failed write. `program` says which program failed: Breakglass and the
  * protected protocol both number their errors from 6000 (see FRONTEND.md
- * section 8). Readable messages arrive in step 5.4.
+ * section 8). explainError in messages.ts turns it into words.
  */
 export type ClientError = Error & {
   code: number | null;
   /** The program error's name, such as "ScopePaused". */
   errorName: string | null;
   program: Address | null;
+  /** Which part failed, so a 6000+ code is read against the right program. */
+  source: ErrorSource | null;
 };
 
 /** Paging for lists that grow without bound. */

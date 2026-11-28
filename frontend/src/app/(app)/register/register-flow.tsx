@@ -21,6 +21,7 @@ import { useConnectedWallet, useMockControls } from "@/hooks/use-breakglass";
 import { TEST_VAULT_SCOPE_LABELS } from "@/lib/breakglass/constants";
 import { getBreakglassClient } from "@/lib/breakglass/create-client";
 import { isClientError } from "@/lib/breakglass/errors";
+import { explainError } from "@/lib/breakglass/messages";
 import { MOCK_WALLETS } from "@/lib/breakglass/mock/seed";
 import { cx } from "@/lib/cx";
 import { formatUnits, parseUnits, shortAddress } from "@/lib/format";
@@ -663,9 +664,9 @@ type TxState =
   | { state: "done"; signature: string }
   | { state: "failed"; message: string };
 
-/** Plain words for the failures this flow can hit (5.4 covers the rest). */
+/** This flow's own wording where it says more; explainError for the rest. */
 function explain(error: unknown, isLimiter: boolean): string {
-  if (!isClientError(error)) return "Something went wrong. Try again.";
+  if (!isClientError(error)) return explainError(error);
   switch (error.errorName) {
     case "Unauthorized":
       return isLimiter
@@ -681,12 +682,11 @@ function explain(error: unknown, isLimiter: boolean): string {
       return "Up to 5 guardians.";
     case "ScopeUnpausable":
       return "A limiter can't gate a scope that is always open.";
-    case "InvalidLimiterConfig":
-      return "Some limiter settings are out of range.";
-    case "WalletNotConnected":
-      return "Connect a wallet first.";
+    case "ConstraintSeeds":
+    case "AccountNotProgramData":
+      return "That address isn't a deployed, upgradeable program this wallet controls.";
     default:
-      return error.message;
+      return explainError(error);
   }
 }
 

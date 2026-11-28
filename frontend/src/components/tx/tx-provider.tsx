@@ -16,17 +16,12 @@ import { InsetPanel } from "@/components/panel";
 import { useToast, type ToastMessage } from "@/components/toast";
 import type { BreakglassClient } from "@/lib/breakglass";
 import { getBreakglassClient } from "@/lib/breakglass/create-client";
-import { isClientError } from "@/lib/breakglass/errors";
-import { messageFor } from "@/lib/breakglass/messages";
+import { explainError } from "@/lib/breakglass/messages";
 import { env } from "@/lib/env";
 import { explorerTxUrl } from "@/lib/explorer";
 import { shortAddress } from "@/lib/format";
 
-/** What a failed write means, in words. */
-export function explainError(error: unknown): string {
-  if (!isClientError(error)) return "Something went wrong. Try again.";
-  return messageFor(error.errorName) ?? error.message;
-}
+export { explainError };
 
 export type TxRequest<R> = {
   /** The question, such as "Freeze this hold?". */

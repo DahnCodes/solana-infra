@@ -42,6 +42,59 @@ export const BREAKGLASS_ERRORS = {
 
 export type BreakglassErrorName = keyof typeof BREAKGLASS_ERRORS;
 
+/**
+ * The test vault's own errors (programs/test-vault). They also start at
+ * 6000, so 6000 means ScopePaused from Breakglass but InsufficientPosition
+ * from the vault: always check which program failed.
+ */
+export const PROTOCOL_ERRORS = {
+  InsufficientPosition: 6000,
+  WrongBreakglassConfig: 6001,
+  Math: 6002,
+  WrongHold: 6003,
+  InvariantsRequired: 6004,
+  SkimDisabled: 6005,
+} as const;
+
+/** Anchor's own errors (account checks), shared by every Anchor program. */
+export const ANCHOR_ERRORS = {
+  ConstraintMut: 2000,
+  ConstraintHasOne: 2001,
+  ConstraintSigner: 2002,
+  ConstraintRaw: 2003,
+  ConstraintOwner: 2004,
+  ConstraintSeeds: 2006,
+  ConstraintAddress: 2012,
+  ConstraintTokenMint: 2014,
+  ConstraintTokenOwner: 2015,
+  AccountDiscriminatorMismatch: 3002,
+  AccountDidNotDeserialize: 3003,
+  AccountNotMutable: 3006,
+  AccountOwnedByWrongProgram: 3007,
+  InvalidProgramId: 3008,
+  AccountNotSigner: 3010,
+  AccountNotInitialized: 3012,
+  AccountNotProgramData: 3013,
+} as const;
+
+/** SPL Token program errors the demo can hit, by code. */
+export const TOKEN_ERRORS: Record<number, string> = {
+  1: "InsufficientFunds",
+  3: "MintMismatch",
+  4: "OwnerMismatch",
+  17: "AccountFrozen",
+};
+
+/** Which part of the stack a failure came from. */
+export type ErrorSource =
+  | "breakglass"
+  | "protocol"
+  | "token"
+  | "system"
+  | "wallet"
+  | "network"
+  | "monitor";
+
 /** Thrown by the rules when the program would reject the instruction. */
 export class RuleError extends Error {
   readonly errorName: BreakglassErrorName;
@@ -67,6 +120,7 @@ export function clientError(
     code?: number | null;
     errorName?: string | null;
     program?: Address | null;
+    source?: ErrorSource | null;
   } = {},
 ): ClientError {
   const error = new Error(message) as ClientError;
@@ -74,6 +128,7 @@ export function clientError(
   error.code = details.code ?? null;
   error.errorName = details.errorName ?? null;
   error.program = details.program ?? null;
+  error.source = details.source ?? null;
   return error;
 }
 

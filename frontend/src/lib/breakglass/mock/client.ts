@@ -161,6 +161,7 @@ export class MockClient implements BreakglassClient {
     if (!this.wallet) {
       throw clientError("Connect a wallet first.", {
         errorName: "WalletNotConnected",
+        source: "wallet",
       });
     }
     const n = this.engine.programAuthorities.size + 1;
@@ -184,6 +185,7 @@ export class MockClient implements BreakglassClient {
     if (!this.wallet) {
       throw clientError("Connect a wallet first.", {
         errorName: "WalletNotConnected",
+        source: "wallet",
       });
     }
     const account = walletTokenAccount(
@@ -210,6 +212,7 @@ export class MockClient implements BreakglassClient {
     if (this.outage) {
       throw clientError("Couldn't reach the network (simulated outage).", {
         errorName: "NetworkUnavailable",
+        source: "network",
       });
     }
     return structuredClone(get());
@@ -221,6 +224,7 @@ export class MockClient implements BreakglassClient {
     if (!this.wallet) {
       throw clientError("Connect a wallet first.", {
         errorName: "WalletNotConnected",
+        source: "wallet",
       });
     }
     try {
@@ -233,6 +237,7 @@ export class MockClient implements BreakglassClient {
           code: BREAKGLASS_ERRORS[error.errorName],
           errorName: error.errorName,
           program: this.options.breakglassProgram,
+          source: "breakglass",
         });
       }
       if (error instanceof ProtocolError) {
@@ -242,6 +247,7 @@ export class MockClient implements BreakglassClient {
             error.program === "token"
               ? TOKEN_PROGRAM
               : this.options.testVault.program,
+          source: error.program,
         });
       }
       throw error;

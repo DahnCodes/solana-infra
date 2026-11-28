@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 import { InsetPanel } from "@/components/panel";
 import type { QueryResult } from "@/hooks/use-client-query";
 import { isClientError } from "@/lib/breakglass/errors";
-import { messageFor } from "@/lib/breakglass/messages";
+import { explainError } from "@/lib/breakglass/messages";
 
 /** Grey placeholder lines while something loads. */
 export function Skeleton({
@@ -34,9 +34,7 @@ export function Skeleton({
 }
 
 function reason(error: unknown): string {
-  if (isClientError(error)) {
-    return messageFor(error.errorName) ?? error.message;
-  }
+  if (isClientError(error)) return explainError(error);
   return error instanceof Error ? error.message : "Something went wrong.";
 }
 
