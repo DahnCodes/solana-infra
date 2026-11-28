@@ -87,7 +87,7 @@ src/
 
 ## Current state (Nov 27 2026)
 
-- Branch `frontend` on `DahnCodes/solana-infra`. Last commit: `4.2 Landing page`.
+- Branch `frontend` on `DahnCodes/solana-infra`. Last commit: `8.1 Phone and desktop pass`.
 - **0.1** to **0.4** done. The setup-check page at `/` lists the config, and a `.env.local` value overrides the defaults.
 - pnpm 12 refuses packages published less than 24 hours ago (`minimumReleaseAge`). Keep the policy; if a fresh version is needed, widen the range in `package.json` instead of adding an exclusion.
 - `next.config.ts` has `experimental.agentFeedback` on, so `next dev` appends a feedback block to `AGENTS.md`. The human chose to keep the setting, and the block is committed.
@@ -135,6 +135,8 @@ src/
 - **7.1 in mock**: `/attack` ("Attack simulation", nav group Demo). `MockClient.simulateAttack()` runs the story on the mock chain under the real rules: an exploit credits the attacker 2,000,000 USDC of position (`engine.creditPosition`), then one 400,000 withdrawal (held), then 25,000 withdrawals until one is denied (the cap trips on the fifth with the seeded 40,500 already used), then the guardian (or the admin, if the guardian was removed) freezes every held one; the clock moves 5 minutes. The page reveals the attempts one by one (instant with reduced motion) and sums up taken, held and denied. Tested. In live mode the page says the attack runs from the backend's suite. Not done: "live on devnet" needs checkpoint C.
 
 - **4.2** done (plan approved by the human's "do everything" request): `/` is the landing page (`src/app/page.tsx`, outside the app shell): top bar (mark, network badge, Open demo); hero "An emergency brake for Solana protocols." with Open demo and Connect wallet, and `GateDemo` (`src/app/gate-demo.tsx`), an illustration where withdrawals fill a 60-tick window until the cap trips (Allow, Hold, Deny), played once with Replay, last frame at once with reduced motion; How it works in three numbered steps; the guarantee with the spec defaults read from `DEFAULTS`; who can do what; closing Open demo; footer with the devnet program address (Explorer link via the new `explorerAddressUrl`), the repo and the hackathon, and a marked placeholder for the demo video (8.5). No invented numbers, logos or quotes. The old setup check moved to `/setup`.
+
+- **8.1** done: no sideways scroll at 360 px on any page (landing, overview, withdraw, holds, rules, activity, register, attack) or in the Propose dialog; layouts hold at 720 and 1280. The fix was general: grid items don't shrink below their content by default, so `Panel`, `Input` and `Select` roots now have `min-w-0`. Keep that if you edit them.
 
 ### Checkpoint A (reached Nov 28; waiting for the human to confirm)
 
@@ -197,7 +199,7 @@ The checklist was first written when the product was imagined as a vault that ho
 | 7.1  | mock ✅ | Attack scenario panel                                                                    | C, 6.4        | One click runs the attack story live on devnet                                 | Must     |
 | 7.2  |         | Demo protocol with short delays (minutes, not hours)                                     | B             | A hold unlocks during the video                                                | Must     |
 | 7.3  |         | Guardian view with AI explanations                                                       | C             | Each flagged item shows a plain-English reason                                 | Later    |
-| 8.1  |         | Phone and desktop pass                                                                   | 6.4           | No sideways scroll at 360px; layout holds at 720px and 1280px                  | Must     |
+| 8.1  | ✅      | Phone and desktop pass                                                                   | 6.4           | No sideways scroll at 360px; layout holds at 720px and 1280px                  | Must     |
 | 8.2  |         | Accessibility pass: keyboard, focus, contrast                                            | 8.1           | Every action works by keyboard with visible focus                              | Must     |
 | 8.3  |         | Deploy to Vercel                                                                         | 6.4           | The live link works with a fresh wallet                                        | Must     |
 | 8.4  |         | Frontend section of the README with screenshots                                          | 8.3           | README has setup steps and the live link                                       | Must     |

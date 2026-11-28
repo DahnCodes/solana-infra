@@ -20,7 +20,7 @@ export function Panel({
   const hasHeader = title || description || actions;
   return (
     <section
-      className={cx("rounded-card bg-surface p-6 sm:p-10", className)}
+      className={cx("min-w-0 rounded-card bg-surface p-6 sm:p-10", className)}
       {...rest}
     >
       {hasHeader && (

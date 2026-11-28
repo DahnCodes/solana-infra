@@ -22,7 +22,7 @@ export function Select({
   const noteId = `${id}-note`;
   const note = error ?? hint;
   return (
-    <div className={cx("flex flex-col gap-2", className)}>
+    <div className={cx("flex min-w-0 flex-col gap-2", className)}>
       <label htmlFor={id} className="text-title2 font-medium text-ink">
         {label}
       </label>
