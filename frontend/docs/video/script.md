@@ -1,33 +1,25 @@
 # Demo video script
 
-The narration of `breakglass-demo.mp4` (2 min 28 s), scene by scene. To record it in your own voice, read each scene while the video plays muted; the pauses match.
+The narration of `breakglass-demo.mp4` (1 min 21 s), scene by scene. It shows the problem, the gate, an attack against the gate, and what the attacker gets away with. There are no captions. To record it in your own voice, read each scene while the video plays muted; the pauses match.
 
-The MP4 itself is not committed (upload it, then link it in the README). It was made from the live site: headless Edge driven through each flow with a visible cursor, frames streamed at 2x and zoomed in the edit, Microsoft's neural voice (en-US-Andrew) through edge-tts, and ffmpeg for zooms, captions and crossfades.
+The MP4 itself is not committed (upload it, then link it in the README). It was made from the live site on demo data: headless Edge driven through each scene with a visible cursor, frames streamed at 2x and zoomed in the edit, Microsoft's neural voice (en-US-Andrew) through edge-tts, and ffmpeg for zooms and crossfades.
 
-## 1. The problem
+## 1. The problem (the overview, on the vault balance)
 
-A protocol gets exploited at three in the morning. By the time anyone wakes up, the vault is empty. Breakglass is an emergency brake for Solana protocols. It caps how fast money can leave, and it never holds a single token.
+This protocol holds two million dollars in a vault on Solana. One bug, or one stolen key, and an attacker can drain all of it in a few transactions. It takes minutes. By the time the team wakes up, the money is gone for good.
 
-## 2. How it works
+## 2. The gate (the withdrawal window, hold threshold and pauses)
 
-Every withdrawal asks the gate first. Breakglass answers allow, hold, or deny, and the protocol moves its own funds. So the worst case is capped: one window's limit, and then the gate trips by itself. No one has to be awake for that to work.
+Breakglass puts a gate in front of the vault. Every withdrawal asks it first, and it answers: allow, hold, or deny. Only so much can leave each hour. Large withdrawals wait in public. And if the cap is crossed, withdrawals pause by themselves. Breakglass never holds the funds. It only decides what may leave.
 
-## 3. The dashboard
+## 3. The attack (the attack simulation, attempt by attempt)
 
-Here's the live demo. It runs on demo data that follows the program's exact rules. This meter is the hour's withdrawal window: forty thousand used, of a one hundred fifty thousand cap. Holds, pauses, and the guardian's budget all live on one screen, and the switcher on the left lets you act as the admin, the guardian, or a user.
+Here's an attack. The attacker can withdraw money they never deposited. First they try four hundred thousand at once. It's held in public, not paid. So they switch to small withdrawals, just under the hold line. Four get through. The fifth crosses the hourly cap. The gate trips, withdrawals pause, and the next attempt is denied.
 
-## 4. Withdraw
+## 4. The result
 
-As a user, I withdraw five thousand USDC. Before I sign, the app shows the gate's answer: sent at once. I confirm, and it's in my wallet. Now one hundred twenty thousand. That's over the hold threshold, so the gate holds it in public for six hours. Anyone can see it, and the guardian can step in.
+The guardian freezes everything that's held. The attacker leaves with one hundred thousand. Five percent of the vault, instead of all two million.
 
-## 5. The attack
+## 5. Why it matters (the overview, paused; then the end card)
 
-Now the attack. A bug lets an attacker withdraw money they never deposited. Watch the gate. The big withdrawal: held in public. Then a burst of small ones, each under the threshold. They slip through, until the hour's cap is crossed. Withdrawals pause themselves, and the next try is denied. The guardian freezes everything that's held. The attacker leaves with one hundred thousand, out of two million.
-
-## 6. The guardian
-
-The guardian can only slow things down. Acting as the guardian, I freeze the held withdrawal for review. Anything that loosens protection takes the slow path. This proposal to raise the cap waits forty-eight hours in public, and the guardian can veto it. Vetoed. Tightening a limit, by contrast, applies at once.
-
-## 7. Close
-
-Every step lands in the activity log, with who did it and when. Breakglass is deployed on Solana devnet, and the demo is live at the link below. Breakglass: the gate, never the custodian.
+Nobody had to be awake for that. The loss was capped by design, and the team has hours, not seconds, to respond. Breakglass: the gate, never the custodian.
