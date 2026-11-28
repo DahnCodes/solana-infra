@@ -16,6 +16,7 @@ import { ActionButton } from "@/components/action-button";
 import { Badge, type Status } from "@/components/badge";
 import { Button } from "@/components/button";
 import { PageHeader } from "@/components/page-header";
+import { NotRegistered } from "@/components/not-registered";
 import { QueryStatus } from "@/components/query-state";
 import { Panel } from "@/components/panel";
 import {
@@ -109,12 +110,24 @@ export function ActivityFeed() {
     (r) => group === "all" || GROUP_OF[r.event.name] === group,
   );
 
+  const header = (
+    <PageHeader
+      title="Activity"
+      description="Every change the gate records, newest first, and the incidents the monitor raised."
+    />
+  );
+  if (protocol.data === null) {
+    return (
+      <>
+        {header}
+        <NotRegistered what="events" />
+      </>
+    );
+  }
+
   return (
     <>
-      <PageHeader
-        title="Activity"
-        description="Every change the gate records, newest first, and the incidents the monitor raised."
-      />
+      {header}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Panel
           title="Events"

@@ -14,6 +14,7 @@ import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
 import { Countdown } from "@/components/countdown";
 import { Input } from "@/components/input";
+import { NotRegistered } from "@/components/not-registered";
 import { InsetPanel, Panel } from "@/components/panel";
 import { ErrorNote, QueryStatus, Skeleton } from "@/components/query-state";
 import { useTx } from "@/components/tx/tx-provider";
@@ -46,6 +47,7 @@ import {
 } from "@/lib/breakglass/rules/predict";
 import { formatDateTime, formatUnits, parseUnits } from "@/lib/format";
 import { tokenInfo } from "@/lib/tokens";
+import { env } from "@/lib/env";
 
 /** Deposit into and withdraw from the test vault, through the gate. */
 export function VaultForms() {
@@ -75,6 +77,17 @@ export function VaultForms() {
       />
     );
   }
+  if (env.dataMode === "live" && !vault) {
+    return (
+      <Panel title="The demo vault isn't connected yet">
+        <p className="text-body text-ink-secondary">
+          Deposits and withdrawals go through the test vault program. They
+          switch on once its devnet vault, token and IDL are set up.
+        </p>
+      </Panel>
+    );
+  }
+  if (protocol.data === null) return <NotRegistered what="vault" />;
   if (!vault || protocol.loading || limiters.loading || now === null) {
     return (
       <Panel>

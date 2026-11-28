@@ -9,6 +9,7 @@ import { Countdown } from "@/components/countdown";
 import { Dialog } from "@/components/dialog";
 import { Input } from "@/components/input";
 import { PageHeader } from "@/components/page-header";
+import { NotRegistered } from "@/components/not-registered";
 import { ErrorNote, QueryStatus, Skeleton } from "@/components/query-state";
 import { InsetPanel, Panel } from "@/components/panel";
 import { Select } from "@/components/select";
@@ -108,7 +109,9 @@ export function RulesPanel() {
         title="Pauses and rules"
         description="Pausing tightens protection, so it applies at once. Anything that loosens it waits out the timelock, in public, where the guardian can veto it."
       />
-      {!ready ? (
+      {protocol.data === null ? (
+        <NotRegistered what="pauses, limits and config changes" />
+      ) : !ready ? (
         failed || clock.error ? (
           <ErrorNote
             what="the rules"

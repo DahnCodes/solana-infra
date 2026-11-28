@@ -7,6 +7,7 @@ import { Badge, type Status } from "@/components/badge";
 import { ActionButton } from "@/components/action-button";
 import { Countdown } from "@/components/countdown";
 import { PageHeader } from "@/components/page-header";
+import { NotRegistered } from "@/components/not-registered";
 import { ErrorNote, QueryStatus } from "@/components/query-state";
 import { Panel } from "@/components/panel";
 import {
@@ -93,12 +94,24 @@ export function WaitingRoom() {
           : !isOpen(h.account),
     ).length;
 
+  const header = (
+    <PageHeader
+      title="Held withdrawals"
+      description="Large withdrawals wait here, in public, before they can be claimed. The guardian can freeze one; the admin can reject it or release it through the timelock."
+    />
+  );
+  if (protocol.data === null) {
+    return (
+      <>
+        {header}
+        <NotRegistered what="held withdrawals" />
+      </>
+    );
+  }
+
   return (
     <>
-      <PageHeader
-        title="Held withdrawals"
-        description="Large withdrawals wait here, in public, before they can be claimed. The guardian can freeze one; the admin can reject it or release it through the timelock."
-      />
+      {header}
       <Panel
         actions={
           <div role="group" aria-label="Show" className="flex flex-wrap gap-2">

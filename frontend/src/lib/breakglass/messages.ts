@@ -50,6 +50,13 @@ const OTHER_MESSAGES: Record<string, string> = {
   WalletNotConnected: "Connect a wallet first.",
   NetworkUnavailable:
     "Couldn't reach the network. Check your connection and try again.",
+  MonitorUnavailable:
+    "Couldn't reach the monitor, so alerts can't be shown right now.",
+  MonitorError: "The monitor couldn't answer. Try again in a moment.",
+  MonitorTokenMissing:
+    "Acknowledging alerts needs the monitor's access, which this demo doesn't have yet.",
+  NotLiveYet: "This action isn't connected to devnet yet.",
+  TestVaultNotConnected: "The demo vault isn't connected on devnet yet.",
 };
 
 /** The message for an error name, or null if it isn't known. */
