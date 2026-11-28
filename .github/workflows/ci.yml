@@ -113,6 +113,18 @@ jobs:
       - name: Use this runner's program keys
         run: |
           anchor keys sync
+          # keys sync rewrote only one [programs.*] table per program in CI
+          # (localnet kept the committed IDs), but anchor test deploys and the
+          # TS workspace resolves programs from [programs.localnet]. Point
+          # localnet at this runner's keys explicitly, or the validator loads
+          # each program at the committed ID and every call fails with
+          # DeclaredProgramIdMismatch.
+          for kp in target/deploy/*-keypair.json; do
+            name=$(basename "$kp" -keypair.json)
+            id=$(solana address -k "$kp")
+            sed -i "/^\[programs\.localnet\]/,/^\[/ s/^$name = \".*\"/$name = \"$id\"/" Anchor.toml
+          done
+          grep -A3 '^\[programs\.localnet\]' Anchor.toml
           anchor build
           node scripts/gen-fixtures.js
 
