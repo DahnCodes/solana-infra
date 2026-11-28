@@ -87,6 +87,8 @@ export function AttackPanel() {
           actions={
             report ? (
               <Button
+                key="reset"
+                variant="secondary"
                 icon={<RotateCcw aria-hidden className="size-4" />}
                 onClick={() => {
                   mock.reset();
@@ -99,6 +101,7 @@ export function AttackPanel() {
               </Button>
             ) : (
               <Button
+                key="run"
                 variant="primary"
                 icon={<Swords aria-hidden className="size-4" />}
                 pending={running}

@@ -87,7 +87,7 @@ src/
 
 ## Current state (Nov 27 2026)
 
-- Branch `frontend` on `DahnCodes/solana-infra`. Last commit: `8.2 Keyboard, focus and contrast`.
+- Branch `frontend` on `DahnCodes/solana-infra`. Last commit: `8.4 Frontend README with screenshots`.
 - **0.1** to **0.4** done. The setup-check page at `/` lists the config, and a `.env.local` value overrides the defaults.
 - pnpm 12 refuses packages published less than 24 hours ago (`minimumReleaseAge`). Keep the policy; if a fresh version is needed, widen the range in `package.json` instead of adding an exclusion.
 - `next.config.ts` has `experimental.agentFeedback` on, so `next dev` appends a feedback block to `AGENTS.md`. The human chose to keep the setting, and the block is committed.
@@ -140,6 +140,8 @@ src/
 
 - **8.2** done: every page audited for unnamed buttons and links and unlabelled fields (none); every Tab stop shows the 2 px charcoal (white in dark) focus ring; "Skip to content" is the first Tab stop in the app shell and moves focus into `<main id="main">`; a withdrawal works start to finish by keyboard (field, Withdraw, the confirm dialog's buttons, Enter); dialogs take focus and give it back to the button that opened them, or to the first usable control in the same form if that button stays disabled (`returnFocus` in `dialog.tsx`). Contrast comes from the tokens (text 4.5:1 or more, per DESIGN.md).
 
+- **8.4 written**: `frontend/README.md` explains the app, every screen, mock vs devnet mode, the devnet program addresses, setup steps, configuration, scripts and how it's built, with screenshots in `frontend/docs/screenshots/` (landing, overview, attack, holds; light theme, 1280 px). Done when the live link is in it (after 8.3).
+
 ### Checkpoint A (reached Nov 28; waiting for the human to confirm)
 
 The differences below are now handled in mock mode (see "Phase 4 to 6 alignment" above). What still waits for the human: confirming checkpoint A, and the open questions at the end.
@@ -161,51 +163,51 @@ Tracked in the build checklist sheet: https://claude.ai/artifact/JrwuuXC69RDgnQC
 
 The checklist was first written when the product was imagined as a vault that holds funds. The real backend is a gate (see above). Step numbers and order stay; where a step's wording assumes the vault model, follow the **Contract note**.
 
-| Step | Status  | Task                                                                                     | Needs first   | Done when                                                                      | Priority |
-| ---- | ------- | ---------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------ | -------- |
-| 0.1  | ✅      | Create the Next.js app (App Router, TypeScript) with pnpm                                |               | `pnpm dev` shows the starter page                                              | Must     |
-| 0.2  | ✅      | ESLint, Prettier and the folders `app`, `components`, `lib`, `hooks`                     | 0.1           | Lint passes and the folders are committed                                      | Must     |
-| 0.3  | ✅      | Env config: RPC URL, program IDs, USDC mint, data mode, monitor URL                      | 0.1           | `.env.example` committed and the app reads it                                  | Must     |
-| 0.4  | ✅      | Push to a public GitHub repo                                                             | 0.1           | The repo link opens for anyone                                                 | Must     |
-| 1.1  | ✅      | Review the installed design skills and pick a direction: colour, type, layout            | 0.1           | The human approves the direction                                               | Must     |
-| 1.2  | ✅      | Turn the direction into tokens (colours, type scale, spacing), light and dark            | 1.1           | One tokens file; no colours defined anywhere else                              | Must     |
-| 1.3  | ✅      | Base components: button, input, panel, badge, dialog, toast, countdown, amount           | 1.2           | A components page shows each in light and dark                                 | Must     |
-| 2.1  | ✅      | TypeScript types for the program's accounts and events                                   | 0.3           | Types cover every account and event                                            | Must     |
-| 2.2  | ✅      | One client interface for every read and write                                            | 2.1           | The interface lists every instruction and read                                 | Must     |
-| 2.3  | ✅      | Mock client with in-memory state and a simulated clock                                   | 2.2           | Every interface method works in mock mode                                      | Must     |
-| 2.4  | ✅      | Data hooks                                                                               | 2.3           | Hooks return mock data and refresh after each write                            | Must     |
-| 3.1  | ✅      | Wallet connection (Phantom, Solflare, Backpack)                                          | 0.1           | Connect and disconnect work on devnet                                          | Must     |
-| 3.2  | ✅      | Devnet badge and wrong-network warning                                                   | 3.1           | Badge shows; warning appears on mainnet                                        | Must     |
-| 3.3  | ✅      | Faucet helper for devnet SOL and test USDC                                               | 3.1           | A first-time judge can fund a wallet from the app                              | Must     |
-| 4.1  | ✅      | App shell: header, navigation, wallet button, network badge                              | 1.3, 3.2      | Shell renders on phone and desktop                                             | Must     |
-| 4.2  | ✅      | Landing page with Connect wallet and Open demo                                           | 4.1           | Explains Breakglass in one line; both buttons work                             | Must     |
-| 4.3  | ✅      | Create vault flow: form, review, confirm                                                 | 2.4, 4.1      | Works in mock mode                                                             | Must     |
-| 4.4  | ✅      | Vault dashboard                                                                          | 2.4, 4.1      | Figures match mock state and update after each action                          | Must     |
-| 4.5  | ✅      | Withdraw and deposit forms                                                               | 4.4           | Under the limit is allowed; over it is held                                    | Must     |
-| 4.6  | ✅      | Waiting room: held withdrawals with countdowns and risk flags                            | 4.4           | Guardian and admin actions work in mock mode                                   | Must     |
-| 4.7  | ✅      | Rules panel                                                                              | 4.4           | Changes wait out the timelock in mock mode                                     | Must     |
-| 4.8  | ✅      | Activity feed                                                                            | 4.4           | Every action appears with its time and actor                                   | Must     |
-| 4.9  | ✅      | Role awareness: show or disable each action and say why                                  | 4.5, 4.6, 4.7 | Each role sees only what it may do                                             | Must     |
-| 4.10 |         | "My vaults" list                                                                         | 4.4           | Lists what this wallet administers or guards                                   | Later    |
-| 5.1  | ✅      | Confirm dialog that says what a transaction will do before signing                       | 4.5           | Every write shows a plain-language summary first                               | Must     |
-| 5.2  | ✅      | Pending, confirmed and failed states with explorer links                                 | 5.1           | Each write shows its state and a link                                          | Must     |
-| 5.3  | ✅      | Loading, empty and error states for every panel                                          | 4.9           | No panel is ever blank or stuck                                                | Must     |
-| A    |         | **Checkpoint A:** program IDL, generated types, errors and events                        |               | The human confirms the IDL in `clients/ts/idl` covers the instructions we need | Must     |
-| 5.4  | ✅      | Map program errors to readable messages                                                  | A             | Every program error has a message                                              | Must     |
-| B    |         | **Checkpoint B:** devnet program ID, test token mint, demo protocol config               |               | The human has shared the addresses                                             | Must     |
-| 6.1  | started | TypeScript client from the IDL; devnet reads                                             | A, B          | The dashboard reads a real devnet config                                       | Must     |
-| 6.2  | started | Devnet writes, one per instruction                                                       | 6.1           | Each instruction succeeds on devnet                                            | Must     |
-| 6.3  |         | Live updates (account subscriptions or monitor `/stream`)                                | 6.1           | The dashboard updates without a refresh                                        | Must     |
-| 6.4  |         | Switch to live mode and test every flow end to end                                       | 6.2, 6.3      | Every flow passes on devnet with a fresh wallet                                | Must     |
-| C    |         | **Checkpoint C:** monitor API, guardian bot and demo/attack scripts, and how to run them |               | The human has shared the commands or URLs                                      | Must     |
-| 7.1  | mock ✅ | Attack scenario panel                                                                    | C, 6.4        | One click runs the attack story live on devnet                                 | Must     |
-| 7.2  |         | Demo protocol with short delays (minutes, not hours)                                     | B             | A hold unlocks during the video                                                | Must     |
-| 7.3  |         | Guardian view with AI explanations                                                       | C             | Each flagged item shows a plain-English reason                                 | Later    |
-| 8.1  | ✅      | Phone and desktop pass                                                                   | 6.4           | No sideways scroll at 360px; layout holds at 720px and 1280px                  | Must     |
-| 8.2  | ✅      | Accessibility pass: keyboard, focus, contrast                                            | 8.1           | Every action works by keyboard with visible focus                              | Must     |
-| 8.3  |         | Deploy to Vercel                                                                         | 6.4           | The live link works with a fresh wallet                                        | Must     |
-| 8.4  |         | Frontend section of the README with screenshots                                          | 8.3           | README has setup steps and the live link                                       | Must     |
-| 8.5  |         | Record the demo video (under 3 minutes)                                                  | 7.1, 8.3      | Video uploaded and linked in the README                                        | Must     |
+| Step | Status     | Task                                                                                     | Needs first   | Done when                                                                      | Priority |
+| ---- | ---------- | ---------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------ | -------- |
+| 0.1  | ✅         | Create the Next.js app (App Router, TypeScript) with pnpm                                |               | `pnpm dev` shows the starter page                                              | Must     |
+| 0.2  | ✅         | ESLint, Prettier and the folders `app`, `components`, `lib`, `hooks`                     | 0.1           | Lint passes and the folders are committed                                      | Must     |
+| 0.3  | ✅         | Env config: RPC URL, program IDs, USDC mint, data mode, monitor URL                      | 0.1           | `.env.example` committed and the app reads it                                  | Must     |
+| 0.4  | ✅         | Push to a public GitHub repo                                                             | 0.1           | The repo link opens for anyone                                                 | Must     |
+| 1.1  | ✅         | Review the installed design skills and pick a direction: colour, type, layout            | 0.1           | The human approves the direction                                               | Must     |
+| 1.2  | ✅         | Turn the direction into tokens (colours, type scale, spacing), light and dark            | 1.1           | One tokens file; no colours defined anywhere else                              | Must     |
+| 1.3  | ✅         | Base components: button, input, panel, badge, dialog, toast, countdown, amount           | 1.2           | A components page shows each in light and dark                                 | Must     |
+| 2.1  | ✅         | TypeScript types for the program's accounts and events                                   | 0.3           | Types cover every account and event                                            | Must     |
+| 2.2  | ✅         | One client interface for every read and write                                            | 2.1           | The interface lists every instruction and read                                 | Must     |
+| 2.3  | ✅         | Mock client with in-memory state and a simulated clock                                   | 2.2           | Every interface method works in mock mode                                      | Must     |
+| 2.4  | ✅         | Data hooks                                                                               | 2.3           | Hooks return mock data and refresh after each write                            | Must     |
+| 3.1  | ✅         | Wallet connection (Phantom, Solflare, Backpack)                                          | 0.1           | Connect and disconnect work on devnet                                          | Must     |
+| 3.2  | ✅         | Devnet badge and wrong-network warning                                                   | 3.1           | Badge shows; warning appears on mainnet                                        | Must     |
+| 3.3  | ✅         | Faucet helper for devnet SOL and test USDC                                               | 3.1           | A first-time judge can fund a wallet from the app                              | Must     |
+| 4.1  | ✅         | App shell: header, navigation, wallet button, network badge                              | 1.3, 3.2      | Shell renders on phone and desktop                                             | Must     |
+| 4.2  | ✅         | Landing page with Connect wallet and Open demo                                           | 4.1           | Explains Breakglass in one line; both buttons work                             | Must     |
+| 4.3  | ✅         | Create vault flow: form, review, confirm                                                 | 2.4, 4.1      | Works in mock mode                                                             | Must     |
+| 4.4  | ✅         | Vault dashboard                                                                          | 2.4, 4.1      | Figures match mock state and update after each action                          | Must     |
+| 4.5  | ✅         | Withdraw and deposit forms                                                               | 4.4           | Under the limit is allowed; over it is held                                    | Must     |
+| 4.6  | ✅         | Waiting room: held withdrawals with countdowns and risk flags                            | 4.4           | Guardian and admin actions work in mock mode                                   | Must     |
+| 4.7  | ✅         | Rules panel                                                                              | 4.4           | Changes wait out the timelock in mock mode                                     | Must     |
+| 4.8  | ✅         | Activity feed                                                                            | 4.4           | Every action appears with its time and actor                                   | Must     |
+| 4.9  | ✅         | Role awareness: show or disable each action and say why                                  | 4.5, 4.6, 4.7 | Each role sees only what it may do                                             | Must     |
+| 4.10 |            | "My vaults" list                                                                         | 4.4           | Lists what this wallet administers or guards                                   | Later    |
+| 5.1  | ✅         | Confirm dialog that says what a transaction will do before signing                       | 4.5           | Every write shows a plain-language summary first                               | Must     |
+| 5.2  | ✅         | Pending, confirmed and failed states with explorer links                                 | 5.1           | Each write shows its state and a link                                          | Must     |
+| 5.3  | ✅         | Loading, empty and error states for every panel                                          | 4.9           | No panel is ever blank or stuck                                                | Must     |
+| A    |            | **Checkpoint A:** program IDL, generated types, errors and events                        |               | The human confirms the IDL in `clients/ts/idl` covers the instructions we need | Must     |
+| 5.4  | ✅         | Map program errors to readable messages                                                  | A             | Every program error has a message                                              | Must     |
+| B    |            | **Checkpoint B:** devnet program ID, test token mint, demo protocol config               |               | The human has shared the addresses                                             | Must     |
+| 6.1  | started    | TypeScript client from the IDL; devnet reads                                             | A, B          | The dashboard reads a real devnet config                                       | Must     |
+| 6.2  | started    | Devnet writes, one per instruction                                                       | 6.1           | Each instruction succeeds on devnet                                            | Must     |
+| 6.3  |            | Live updates (account subscriptions or monitor `/stream`)                                | 6.1           | The dashboard updates without a refresh                                        | Must     |
+| 6.4  |            | Switch to live mode and test every flow end to end                                       | 6.2, 6.3      | Every flow passes on devnet with a fresh wallet                                | Must     |
+| C    |            | **Checkpoint C:** monitor API, guardian bot and demo/attack scripts, and how to run them |               | The human has shared the commands or URLs                                      | Must     |
+| 7.1  | mock ✅    | Attack scenario panel                                                                    | C, 6.4        | One click runs the attack story live on devnet                                 | Must     |
+| 7.2  |            | Demo protocol with short delays (minutes, not hours)                                     | B             | A hold unlocks during the video                                                | Must     |
+| 7.3  |            | Guardian view with AI explanations                                                       | C             | Each flagged item shows a plain-English reason                                 | Later    |
+| 8.1  | ✅         | Phone and desktop pass                                                                   | 6.4           | No sideways scroll at 360px; layout holds at 720px and 1280px                  | Must     |
+| 8.2  | ✅         | Accessibility pass: keyboard, focus, contrast                                            | 8.1           | Every action works by keyboard with visible focus                              | Must     |
+| 8.3  |            | Deploy to Vercel                                                                         | 6.4           | The live link works with a fresh wallet                                        | Must     |
+| 8.4  | needs link | Frontend section of the README with screenshots                                          | 8.3           | README has setup steps and the live link                                       | Must     |
+| 8.5  |            | Record the demo video (under 3 minutes)                                                  | 7.1, 8.3      | Video uploaded and linked in the README                                        | Must     |
 
 ### Contract notes (vault wording → real backend)
 
