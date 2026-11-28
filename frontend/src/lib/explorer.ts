@@ -9,7 +9,27 @@ export function explorerTxUrl(
   cluster: Cluster,
   rpcUrl: string,
 ): string {
-  const base = `https://explorer.solana.com/tx/${encodeURIComponent(signature)}`;
+  return withCluster(
+    `https://explorer.solana.com/tx/${encodeURIComponent(signature)}`,
+    cluster,
+    rpcUrl,
+  );
+}
+
+/** A Solana Explorer link for an account or program. */
+export function explorerAddressUrl(
+  address: string,
+  cluster: Cluster,
+  rpcUrl: string,
+): string {
+  return withCluster(
+    `https://explorer.solana.com/address/${encodeURIComponent(address)}`,
+    cluster,
+    rpcUrl,
+  );
+}
+
+function withCluster(base: string, cluster: Cluster, rpcUrl: string): string {
   switch (cluster) {
     case "mainnet-beta":
       return base;

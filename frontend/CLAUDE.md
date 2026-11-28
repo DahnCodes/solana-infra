@@ -87,7 +87,7 @@ src/
 
 ## Current state (Nov 27 2026)
 
-- Branch `frontend` on `DahnCodes/solana-infra`. Last commit: `7.1 Attack simulation`.
+- Branch `frontend` on `DahnCodes/solana-infra`. Last commit: `4.2 Landing page`.
 - **0.1** to **0.4** done. The setup-check page at `/` lists the config, and a `.env.local` value overrides the defaults.
 - pnpm 12 refuses packages published less than 24 hours ago (`minimumReleaseAge`). Keep the policy; if a fresh version is needed, widen the range in `package.json` instead of adding an exclusion.
 - `next.config.ts` has `experimental.agentFeedback` on, so `next dev` appends a feedback block to `AGENTS.md`. The human chose to keep the setting, and the block is committed.
@@ -134,6 +134,8 @@ src/
 
 - **7.1 in mock**: `/attack` ("Attack simulation", nav group Demo). `MockClient.simulateAttack()` runs the story on the mock chain under the real rules: an exploit credits the attacker 2,000,000 USDC of position (`engine.creditPosition`), then one 400,000 withdrawal (held), then 25,000 withdrawals until one is denied (the cap trips on the fifth with the seeded 40,500 already used), then the guardian (or the admin, if the guardian was removed) freezes every held one; the clock moves 5 minutes. The page reveals the attempts one by one (instant with reduced motion) and sums up taken, held and denied. Tested. In live mode the page says the attack runs from the backend's suite. Not done: "live on devnet" needs checkpoint C.
 
+- **4.2** done (plan approved by the human's "do everything" request): `/` is the landing page (`src/app/page.tsx`, outside the app shell): top bar (mark, network badge, Open demo); hero "An emergency brake for Solana protocols." with Open demo and Connect wallet, and `GateDemo` (`src/app/gate-demo.tsx`), an illustration where withdrawals fill a 60-tick window until the cap trips (Allow, Hold, Deny), played once with Replay, last frame at once with reduced motion; How it works in three numbered steps; the guarantee with the spec defaults read from `DEFAULTS`; who can do what; closing Open demo; footer with the devnet program address (Explorer link via the new `explorerAddressUrl`), the repo and the hackathon, and a marked placeholder for the demo video (8.5). No invented numbers, logos or quotes. The old setup check moved to `/setup`.
+
 ### Checkpoint A (reached Nov 28; waiting for the human to confirm)
 
 The differences below are now handled in mock mode (see "Phase 4 to 6 alignment" above). What still waits for the human: confirming checkpoint A, and the open questions at the end.
@@ -172,7 +174,7 @@ The checklist was first written when the product was imagined as a vault that ho
 | 3.2  | ✅      | Devnet badge and wrong-network warning                                                   | 3.1           | Badge shows; warning appears on mainnet                                        | Must     |
 | 3.3  | ✅      | Faucet helper for devnet SOL and test USDC                                               | 3.1           | A first-time judge can fund a wallet from the app                              | Must     |
 | 4.1  | ✅      | App shell: header, navigation, wallet button, network badge                              | 1.3, 3.2      | Shell renders on phone and desktop                                             | Must     |
-| 4.2  | parked  | Landing page with Connect wallet and Open demo                                           | 4.1           | Explains Breakglass in one line; both buttons work                             | Must     |
+| 4.2  | ✅      | Landing page with Connect wallet and Open demo                                           | 4.1           | Explains Breakglass in one line; both buttons work                             | Must     |
 | 4.3  | ✅      | Create vault flow: form, review, confirm                                                 | 2.4, 4.1      | Works in mock mode                                                             | Must     |
 | 4.4  | ✅      | Vault dashboard                                                                          | 2.4, 4.1      | Figures match mock state and update after each action                          | Must     |
 | 4.5  | ✅      | Withdraw and deposit forms                                                               | 4.4           | Under the limit is allowed; over it is held                                    | Must     |

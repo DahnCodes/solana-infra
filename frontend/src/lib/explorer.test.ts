@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { explorerTxUrl } from "./explorer.ts";
+import { explorerAddressUrl, explorerTxUrl } from "./explorer.ts";
 
 describe("explorerTxUrl", () => {
   it("links each cluster's transactions", () => {
@@ -15,6 +15,15 @@ describe("explorerTxUrl", () => {
     assert.equal(
       explorerTxUrl("5abc", "localnet", "http://127.0.0.1:8899"),
       "https://explorer.solana.com/tx/5abc?cluster=custom&customUrl=http%3A%2F%2F127.0.0.1%3A8899",
+    );
+  });
+});
+
+describe("explorerAddressUrl", () => {
+  it("links a program on devnet", () => {
+    assert.equal(
+      explorerAddressUrl("AiMh", "devnet", "https://api.devnet.solana.com"),
+      "https://explorer.solana.com/address/AiMh?cluster=devnet",
     );
   });
 });
