@@ -642,6 +642,31 @@ describe("tightening limits", () => {
   });
 });
 
+describe("attack simulation", () => {
+  it("takes at most one window's cap, holds the rest and trips the gate", async () => {
+    const report = await client.simulateAttack();
+    const outcomes = report.steps.map((s) => s.outcome);
+    assert.equal(outcomes[0], "held", "the big withdrawal waits");
+    assert.equal(outcomes.at(-1), "denied", "the burst ends in a Deny");
+    assert.ok(outcomes.includes("sent"));
+    const [limiter] = await client.listFlowLimiters(config);
+    assert.ok(report.taken <= limiter.account.capAbsolute);
+    assert.ok(report.held >= usdc(400_000));
+    assert.equal(
+      report.frozen,
+      report.steps.filter((s) => s.outcome === "held").length,
+    );
+    const frozen = await client.listHolds(config, { status: "frozen" });
+    assert.ok(frozen.some((h) => h.account.amount === usdc(400_000)));
+    const pauses = await client.getPauseState(config);
+    assert.ok(
+      pauses?.account.active.some(
+        (p) => p.scope === S.withdraw && p.kind === "autoTrip",
+      ),
+    );
+  });
+});
+
 describe("setup on an empty chain", () => {
   it("registers a protocol and its limiter with the program's checks", async () => {
     client = makeClient(false);

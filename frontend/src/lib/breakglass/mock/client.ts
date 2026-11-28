@@ -12,7 +12,7 @@ import type {
 } from "../client.ts";
 import type { Incident, IncidentDetail } from "../monitor.ts";
 import { BREAKGLASS_ERRORS, clientError, RuleError } from "../errors.ts";
-import type { Address, Seconds, UnixSeconds } from "../primitives.ts";
+import type { Address, Seconds, U64, UnixSeconds } from "../primitives.ts";
 import { mockAddress } from "./address.ts";
 import {
   configAddress,
@@ -69,6 +69,32 @@ export function mockTestVault(
     upgradeAuthority: MOCK_WALLETS.admin.address,
   };
 }
+
+/** The attack story's wallet. */
+export const ATTACKER = mockAddress("wallet:attacker");
+
+export type AttackStep = {
+  label: string;
+  amount: U64;
+  outcome: "sent" | "held" | "denied";
+  note: string;
+  signature: string | null;
+  hold: Address | null;
+};
+
+export type AttackReport = {
+  steps: AttackStep[];
+  /** The vault's balance before the attack. */
+  vaultBefore: U64;
+  /** Paid out to the attacker. */
+  taken: U64;
+  /** Held in public instead. */
+  held: U64;
+  /** Held withdrawals the guardian froze. */
+  frozen: number;
+  /** Attempts refused outright. */
+  denied: number;
+};
 
 export class MockClient implements BreakglassClient {
   private engine: MockEngine;
@@ -194,6 +220,110 @@ export class MockClient implements BreakglassClient {
     );
     this.engine.balances.set(account, this.engine.balance(account) + amount);
     this.notify();
+  }
+
+  /**
+   * The attack story (step 7.1), run on the mock chain under the gate's real
+   * rules. An exploit credits the attacker a large position; they try one
+   * big withdrawal, then a burst of small ones under the hold threshold.
+   * The monitor's guardian then freezes what is held.
+   */
+  async simulateAttack(): Promise<AttackReport> {
+    await this.delay();
+    const engine = this.engine;
+    const tv = this.options.testVault;
+    const config = configAddress(tv.program);
+    const now = this.now();
+    const vaultBefore = engine.balance(tv.tokenAccount);
+    const usdc = (n: number) => BigInt(n) * BigInt(1_000_000);
+    engine.creditPosition(ATTACKER, usdc(2_000_000));
+
+    const steps: AttackStep[] = [];
+    const attempt = (label: string, amount: U64, at: UnixSeconds) => {
+      try {
+        const r = engine.withdraw(
+          { signer: ATTACKER, now: at },
+          tv.vault,
+          amount,
+        );
+        const tripped = r.events.some((e) => e.name === "limitTripped");
+        steps.push(
+          r.decision === "allow"
+            ? {
+                label,
+                amount,
+                outcome: "sent",
+                note: "Under the threshold and the cap: paid out.",
+                signature: r.signature,
+                hold: null,
+              }
+            : {
+                label,
+                amount,
+                outcome: "held",
+                note: tripped
+                  ? "Crossed the window cap: held, and withdrawals paused themselves."
+                  : "At or above the hold threshold: held in public.",
+                signature: r.signature,
+                hold: r.hold,
+              },
+        );
+      } catch (error) {
+        if (!(error instanceof RuleError)) throw error;
+        steps.push({
+          label,
+          amount,
+          outcome: "denied",
+          note:
+            error.errorName === "ScopePaused"
+              ? "Withdrawals are paused: denied."
+              : `Refused: ${error.errorName}.`,
+          signature: null,
+          hold: null,
+        });
+      }
+    };
+
+    attempt("One big withdrawal", usdc(400_000), now);
+    for (let i = 1; i <= 12; i++) {
+      attempt(`Small withdrawal ${i}`, usdc(25_000), now + i * 20);
+      if (steps[steps.length - 1].outcome === "denied") break;
+    }
+
+    // The guardian freezes every held attacker withdrawal.
+    let frozen = 0;
+    const freezers = [
+      MOCK_WALLETS.guardian.address,
+      MOCK_WALLETS.admin.address,
+    ];
+    for (const step of steps) {
+      if (!step.hold) continue;
+      for (const signer of freezers) {
+        try {
+          engine.freezeHeld({ signer, now: now + 300 }, config, step.hold);
+          frozen++;
+          break;
+        } catch {
+          // Not a guardian (any more): try the admin.
+        }
+      }
+    }
+
+    const sum = (o: AttackStep["outcome"]) =>
+      steps
+        .filter((s) => s.outcome === o)
+        .reduce((t, s) => t + s.amount, BigInt(0));
+    // The attack and the freeze took about five minutes of chain time.
+    this.offset += 300;
+    this.notify();
+    return {
+      steps,
+      vaultBefore,
+      taken: sum("sent"),
+      held: sum("held"),
+      frozen,
+      denied: steps.filter((s) => s.outcome === "denied").length,
+    };
   }
 
   // Plumbing ---------------------------------------------------------------------

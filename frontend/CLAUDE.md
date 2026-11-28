@@ -87,7 +87,7 @@ src/
 
 ## Current state (Nov 27 2026)
 
-- Branch `frontend` on `DahnCodes/solana-infra`. Last commit: `6.2 Live Breakglass writes`.
+- Branch `frontend` on `DahnCodes/solana-infra`. Last commit: `7.1 Attack simulation`.
 - **0.1** to **0.4** done. The setup-check page at `/` lists the config, and a `.env.local` value overrides the defaults.
 - pnpm 12 refuses packages published less than 24 hours ago (`minimumReleaseAge`). Keep the policy; if a fresh version is needed, widen the range in `package.json` instead of adding an exclusion.
 - `next.config.ts` has `experimental.agentFeedback` on, so `next dev` appends a feedback block to `AGENTS.md`. The human chose to keep the setting, and the block is committed.
@@ -131,6 +131,8 @@ src/
 - Batch run (Nov 28): the human asked to do every step that doesn't need the backend or the human in one go, without stopping: 5.4, 6.2 (Breakglass writes), 7.1 (attack panel on the mock), 4.2 (landing page, plan approved by that request), 8.1/8.2, 8.4, then prepare 8.3.
 
 - **6.2 started**: `LiveClient` sends every Breakglass instruction from the connected wallet (`SolanaProvider`'s `LiveWalletSync` → `setWallet`): initialize_config, init_flow_limiter, pause, renew_pause, unpause, remove_guardian, tighten_limits, freeze_held, propose_config (and releaseHeld as a proposal), execute_config (with the limiter or hold it needs), veto_config, cancel_config. Every account is passed explicitly (`accountsStrict`); arguments go through `toIdl` in `live/convert.ts` (round-trip tested against Anchor's encoder for every ConfigAction and option field); events are decoded from the confirmed transaction; failures go through `toClientError`. Checked on devnet by simulation only (nothing signed): the registration transaction for the test vault, as its upgrade authority, simulates OK with its events; pause before registration fails with AccountNotInitialized as it should. Not done: reject, claim, deposit and withdraw go through the test vault and wait for its IDL; no write has been sent for real yet (needs the registered protocol and the human's wallet).
+
+- **7.1 in mock**: `/attack` ("Attack simulation", nav group Demo). `MockClient.simulateAttack()` runs the story on the mock chain under the real rules: an exploit credits the attacker 2,000,000 USDC of position (`engine.creditPosition`), then one 400,000 withdrawal (held), then 25,000 withdrawals until one is denied (the cap trips on the fifth with the seeded 40,500 already used), then the guardian (or the admin, if the guardian was removed) freezes every held one; the clock moves 5 minutes. The page reveals the attempts one by one (instant with reduced motion) and sums up taken, held and denied. Tested. In live mode the page says the attack runs from the backend's suite. Not done: "live on devnet" needs checkpoint C.
 
 ### Checkpoint A (reached Nov 28; waiting for the human to confirm)
 
@@ -190,7 +192,7 @@ The checklist was first written when the product was imagined as a vault that ho
 | 6.3  |         | Live updates (account subscriptions or monitor `/stream`)                                | 6.1           | The dashboard updates without a refresh                                        | Must     |
 | 6.4  |         | Switch to live mode and test every flow end to end                                       | 6.2, 6.3      | Every flow passes on devnet with a fresh wallet                                | Must     |
 | C    |         | **Checkpoint C:** monitor API, guardian bot and demo/attack scripts, and how to run them |               | The human has shared the commands or URLs                                      | Must     |
-| 7.1  |         | Attack scenario panel                                                                    | C, 6.4        | One click runs the attack story live on devnet                                 | Must     |
+| 7.1  | mock ✅ | Attack scenario panel                                                                    | C, 6.4        | One click runs the attack story live on devnet                                 | Must     |
 | 7.2  |         | Demo protocol with short delays (minutes, not hours)                                     | B             | A hold unlocks during the video                                                | Must     |
 | 7.3  |         | Guardian view with AI explanations                                                       | C             | Each flagged item shows a plain-English reason                                 | Later    |
 | 8.1  |         | Phone and desktop pass                                                                   | 6.4           | No sideways scroll at 360px; layout holds at 720px and 1280px                  | Must     |

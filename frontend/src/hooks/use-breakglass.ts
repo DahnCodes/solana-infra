@@ -186,6 +186,7 @@ export function useMockControls() {
     createDemoProgram: () => mock.createDemoProgram(),
     outage,
     setOutage: (on: boolean) => mock.setOutage(on),
+    simulateAttack: () => mock.simulateAttack(),
     testVault: mock.testVault,
   };
 }

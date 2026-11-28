@@ -943,6 +943,14 @@ export class MockEngine {
     });
   }
 
+  /**
+   * Mock only: the attack story's bug. The protocol credits a position
+   * nobody deposited; the gate is what stands between it and the vault.
+   */
+  creditPosition(owner: Address, amount: U64): void {
+    this.positionOf(owner).amount += amount;
+  }
+
   // Monitor ------------------------------------------------------------------------------
 
   /** Opens incidents the way the monitor's detectors would. */

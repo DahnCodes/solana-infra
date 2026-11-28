@@ -4,6 +4,7 @@ import {
   Hourglass,
   LayoutDashboard,
   Plus,
+  ShieldAlert,
   SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
@@ -26,6 +27,10 @@ export const NAV: NavGroup[] = [
       { href: "/rules", label: "Pauses and rules", icon: SlidersHorizontal },
       { href: "/activity", label: "Activity", icon: Activity },
     ],
+  },
+  {
+    label: "Demo",
+    items: [{ href: "/attack", label: "Attack simulation", icon: ShieldAlert }],
   },
   {
     label: "Setup",
