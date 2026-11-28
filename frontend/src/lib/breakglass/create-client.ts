@@ -16,6 +16,7 @@ export function getBreakglassClient(): BreakglassClient {
     client = new LiveClient({
       rpcUrl: env.rpcUrl,
       breakglassProgram: env.breakglassProgramId,
+      protectedPrograms: [env.protectedProgramId],
       monitorApiUrl: env.monitorApiUrl,
     });
     return client;
@@ -32,4 +33,11 @@ export function getMockClient(): MockClient | null {
   if (env.dataMode !== "mock") return null;
   const current = getBreakglassClient();
   return current instanceof MockClient ? current : null;
+}
+
+/** The live client, to hand it the wallet that signs, or null in mock mode. */
+export function getLiveClient(): LiveClient | null {
+  if (env.dataMode !== "live") return null;
+  const current = getBreakglassClient();
+  return current instanceof LiveClient ? current : null;
 }

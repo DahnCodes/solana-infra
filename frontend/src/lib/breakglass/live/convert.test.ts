@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import anchor from "@coral-xyz/anchor";
 import { PublicKey } from "@solana/web3.js";
-import { camel, fromDefined, type IdlLike } from "./convert.ts";
+import { camel, fromDefined, fromIdl, toIdl, type IdlLike } from "./convert.ts";
 
 const { BN, BorshAccountsCoder, BorshEventCoder } = anchor;
 const idl = JSON.parse(
@@ -158,5 +158,99 @@ describe("IDL conversion", () => {
     ]) {
       assert.ok(names.includes(n), n);
     }
+  });
+});
+
+describe("encoding instruction arguments", () => {
+  const make = {
+    bn: (v: bigint | number) => new BN(v.toString()),
+    key: (s: string) => new PublicKey(s),
+  };
+  const program = new anchor.Program(idl, {
+    connection: new anchor.web3.Connection("http://127.0.0.1:1"),
+  } as never);
+  const ixType = (ix: string, arg: string) =>
+    idl.instructions
+      .find((i: { name: string }) => i.name === ix)
+      .args.find((a: { name: string }) => a.name === arg).type;
+  const roundTrip = (ix: string, arg: string, value: unknown) => {
+    const encoded = toIdl(value, ixType(ix, arg), idl, make);
+    const data = program.coder.instruction.encode(camel(ix), {
+      [camel(arg)]: encoded,
+    });
+    const coder = program.coder.instruction as InstanceType<
+      typeof anchor.BorshInstructionCoder
+    >;
+    const back = coder.decode(Buffer.from(data)) as unknown as {
+      data: Record<string, unknown>;
+    };
+    return fromIdl(back.data[camel(arg)], ixType(ix, arg), idl);
+  };
+
+  it("round-trips every ConfigAction", () => {
+    const actions = [
+      {
+        kind: "raiseLimits",
+        mint: key(2).toBase58(),
+        params: {
+          windowSecs: 3600,
+          capAbsolute: BigInt("250000000000"),
+          capBpsOfVault: 1500,
+          largeThreshold: BigInt(100),
+          largeThresholdBps: 0,
+          holdSecs: 300,
+          autoTripSecs: 3600,
+          instantAllowance: BigInt("18446744073709551615"),
+          screenSecs: 60,
+        },
+      },
+      { kind: "addGuardian", guardian: key(3).toBase58() },
+      { kind: "setAdmin", admin: key(4).toBase58() },
+      { kind: "releaseHeld", hold: key(5).toBase58() },
+      {
+        kind: "changePolicy",
+        policy: {
+          maxGuardianPauseSecs: 86400,
+          maxRenewals: 2,
+          cooldownSecs: 21600,
+          budgetSecsPerPeriod: 345600,
+          budgetPeriodSecs: 2592000,
+          autoTripSecs: 3600,
+        },
+        unpausableMask: BigInt(8),
+        timelockSecs: 86400,
+      },
+    ];
+    for (const action of actions) {
+      assert.deepEqual(roundTrip("propose_config", "action", action), action);
+    }
+  });
+
+  it("round-trips registration and limiter arguments with options", () => {
+    const config = {
+      guardians: [key(6).toBase58()],
+      unpausableMask: BigInt(8),
+      timelockSecs: null,
+    };
+    assert.deepEqual(roundTrip("initialize_config", "args", config), config);
+    const limiter = {
+      scope: 1,
+      windowSecs: 600,
+      capAbsolute: BigInt(5),
+      capBpsOfVault: 0,
+      largeThreshold: BigInt(3),
+      largeThresholdBps: 0,
+      holdSecs: null,
+      autoTripSecs: 120,
+      instantAllowance: null,
+      screenSecs: 60,
+    };
+    assert.deepEqual(roundTrip("init_flow_limiter", "args", limiter), limiter);
+  });
+
+  it("encodes plain arguments", () => {
+    assert.equal(roundTrip("pause", "scopes", BigInt(6)), BigInt(6));
+    assert.equal(roundTrip("pause", "duration", 3600), 3600);
+    assert.equal(roundTrip("pause", "reason", 7), 7);
   });
 });

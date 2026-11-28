@@ -7,20 +7,33 @@
  * Step 6.1 covers reads. Writes arrive in 6.2 and reject until then; the
  * test vault's own reads and writes wait for its IDL (checkpoint B).
  */
-import { BorshAccountsCoder, BorshEventCoder, utils } from "@coral-xyz/anchor";
+import {
+  AnchorProvider,
+  BN,
+  BorshAccountsCoder,
+  BorshEventCoder,
+  Program,
+  utils,
+  type Idl,
+} from "@coral-xyz/anchor";
+import type { AnchorWallet } from "@solana/wallet-adapter-react";
 // Not a browser global: Next maps this import to its browser build.
 import { Buffer } from "buffer";
 import {
   Connection,
   PublicKey,
+  SystemProgram,
   SYSVAR_CLOCK_PUBKEY,
+  type Commitment,
   type GetProgramAccountsFilter,
   type VersionedTransactionResponse,
 } from "@solana/web3.js";
 import type {
+  ConfigAction,
   FlowLimiter,
   GuardianLedger,
   HoldStatus,
+  LimiterParams,
   PauseState,
   PendingConfig,
   PendingWithdrawal,
@@ -29,8 +42,15 @@ import type {
 import type {
   AccountRecord,
   BreakglassClient,
+  ChangeArgs,
+  HoldArgs,
+  InitFlowLimiterArgs,
+  InitializeConfigArgs,
   PageOptions,
   Paged,
+  PauseArgs,
+  ScopesArgs,
+  TxResult,
 } from "../client.ts";
 import { clientError, isClientError } from "../errors.ts";
 import type { BreakglassEvent, BreakglassEventRecord } from "../events.ts";
@@ -42,17 +62,27 @@ import type {
   IncidentStatus,
 } from "../monitor.ts";
 import type { Address, U64, UnixSeconds } from "../primitives.ts";
-import { camel, fromDefined, type IdlLike } from "./convert.ts";
+import {
+  camel,
+  fromDefined,
+  toIdl,
+  type IdlLike,
+  type IdlType,
+} from "./convert.ts";
+import { toClientError } from "./parse-error.ts";
 
 const idl = idlJson as unknown as IdlLike & {
   accounts: { name: string; discriminator: number[] }[];
   events: { name: string }[];
+  instructions: { name: string; args: { name: string; type: IdlType }[] }[];
 };
 
 /** PDA seeds (clients/ts/src/constants.ts). */
 const SEEDS = {
   config: "config",
   pause: "pause",
+  flow: "flow",
+  configChange: "cfgchg",
   guardianLedger: "gledger",
 } as const;
 
@@ -77,9 +107,15 @@ const EVENT_IX_TAG_LE = Buffer.from([
   0xe4, 0x45, 0xa5, 0x2e, 0x51, 0xcb, 0x9a, 0x1d,
 ]);
 
+const BPF_UPGRADEABLE_LOADER = new PublicKey(
+  "BPFLoaderUpgradeab1e11111111111111111111111",
+);
+
 export type LiveClientOptions = {
   rpcUrl: string;
   breakglassProgram: Address;
+  /** Protected programs, so their errors are read as theirs. */
+  protectedPrograms: Address[];
   monitorApiUrl: string;
 };
 
@@ -365,33 +401,352 @@ export class LiveClient implements BreakglassClient {
     );
   }
 
-  // Writes (step 6.2) ------------------------------------------------------------------
+  // Writes ------------------------------------------------------------------------------
+  //
+  // Every write names each account explicitly (accountsStrict), so nothing is
+  // left to Anchor's account resolution, and decodes the events the
+  // confirmed transaction emitted.
 
-  private notYet(): Promise<never> {
+  private wallet: AnchorWallet | null = null;
+  private readonly listeners = new Set<() => void>();
+
+  /** The connected wallet that signs writes (set by SolanaProvider). */
+  setWallet(wallet: AnchorWallet | null) {
+    this.wallet = wallet;
+  }
+
+  private get known() {
+    return {
+      breakglass: this.options.breakglassProgram,
+      protocols: this.options.protectedPrograms,
+    };
+  }
+
+  private signer(): AnchorWallet {
+    if (!this.wallet) {
+      throw clientError("Connect a wallet first.", {
+        errorName: "WalletNotConnected",
+        source: "wallet",
+      });
+    }
+    return this.wallet;
+  }
+
+  /** An instruction argument in the encoder's shape, typed from the IDL. */
+  private arg(ix: string, name: string, value: unknown): unknown {
+    const def = idl.instructions
+      .find((i) => i.name === ix)!
+      .args.find((a) => a.name === name)!;
+    return toIdl(value, def.type, idl, {
+      bn: (v) => new BN(v.toString()),
+      key: (s) => new PublicKey(s),
+    });
+  }
+
+  private async send(
+    ix: string,
+    args: unknown[],
+    accounts: () => Record<string, PublicKey | null>,
+  ): Promise<TxResult> {
+    try {
+      const wallet = this.signer();
+      const provider = new AnchorProvider(this.connection, wallet, {
+        commitment: "confirmed",
+      });
+      const program = new Program(idlJson as Idl, provider);
+      const method = (
+        program.methods as unknown as Record<
+          string,
+          (...a: unknown[]) => {
+            accountsStrict(a: Record<string, PublicKey | null>): {
+              rpc(o?: { commitment?: Commitment }): Promise<string>;
+            };
+          }
+        >
+      )[camel(ix)];
+      const signature = await method(...args)
+        .accountsStrict(accounts())
+        .rpc({ commitment: "confirmed" });
+      const events = await this.eventsOf(signature);
+      this.listeners.forEach((l) => l());
+      return { signature, events };
+    } catch (error) {
+      throw toClientError(error, this.known);
+    }
+  }
+
+  /** The events of a confirmed transaction (the RPC may lag a moment). */
+  private async eventsOf(signature: string): Promise<BreakglassEvent[]> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const tx = await this.connection
+        .getTransaction(signature, {
+          commitment: "confirmed",
+          maxSupportedTransactionVersion: 0,
+        })
+        .catch(() => null);
+      if (tx) return this.eventsIn(tx);
+      await new Promise((r) => setTimeout(r, 600));
+    }
+    return [];
+  }
+
+  private pauseStatePda(config: PublicKey) {
+    return this.pda(enc(SEEDS.pause), config.toBytes());
+  }
+
+  private flowPda(config: PublicKey, mint: Address) {
+    return this.pda(
+      enc(SEEDS.flow),
+      config.toBytes(),
+      new PublicKey(mint).toBytes(),
+    );
+  }
+
+  private changePda(config: PublicKey, id: bigint) {
+    const le = new Uint8Array(8);
+    new DataView(le.buffer).setBigUint64(0, id, true);
+    return this.pda(enc(SEEDS.configChange), config.toBytes(), le);
+  }
+
+  /** The two accounts every emit_cpi! instruction ends with. */
+  private cpiEvents() {
+    return {
+      eventAuthority: this.pda(enc("__event_authority")),
+      program: this.program,
+    };
+  }
+
+  initializeConfig(args: InitializeConfigArgs) {
+    return this.send(
+      "initialize_config",
+      [
+        this.arg("initialize_config", "args", {
+          guardians: args.guardians,
+          unpausableMask: args.unpausableMask,
+          timelockSecs: args.timelockSecs,
+        }),
+      ],
+      () => {
+        const wallet = this.signer().publicKey;
+        const protectedProgram = new PublicKey(args.protectedProgram);
+        const config = this.configPda(args.protectedProgram);
+        return {
+          payer: wallet,
+          admin: new PublicKey(args.admin),
+          upgradeAuthority: wallet,
+          protectedProgram,
+          protectedProgramData: PublicKey.findProgramAddressSync(
+            [protectedProgram.toBytes()],
+            BPF_UPGRADEABLE_LOADER,
+          )[0],
+          config,
+          pauseState: this.pauseStatePda(config),
+          systemProgram: SystemProgram.programId,
+          ...this.cpiEvents(),
+        };
+      },
+    );
+  }
+
+  /** pause and renew_pause: the signer's ledger is created on first use. */
+  private pauseAccounts(configAddr: Address) {
+    const authority = this.signer().publicKey;
+    const config = new PublicKey(configAddr);
+    return {
+      authority,
+      config,
+      pauseState: this.pauseStatePda(config),
+      guardianLedger: this.pda(
+        enc(SEEDS.guardianLedger),
+        config.toBytes(),
+        authority.toBytes(),
+      ),
+      systemProgram: SystemProgram.programId,
+      ...this.cpiEvents(),
+    };
+  }
+
+  pause(args: PauseArgs) {
+    return this.send(
+      "pause",
+      [
+        this.arg("pause", "scopes", args.scopes),
+        this.arg("pause", "duration", args.duration),
+        args.reason,
+      ],
+      () => this.pauseAccounts(args.config),
+    );
+  }
+
+  renewPause(args: ScopesArgs) {
+    return this.send(
+      "renew_pause",
+      [this.arg("renew_pause", "scopes", args.scopes)],
+      () => this.pauseAccounts(args.config),
+    );
+  }
+
+  unpause(args: ScopesArgs) {
+    return this.send(
+      "unpause",
+      [this.arg("unpause", "scopes", args.scopes)],
+      () => {
+        const config = new PublicKey(args.config);
+        return {
+          authority: this.signer().publicKey,
+          config,
+          pauseState: this.pauseStatePda(config),
+          ...this.cpiEvents(),
+        };
+      },
+    );
+  }
+
+  removeGuardian(args: { config: Address; guardian: Address }) {
+    return this.send("remove_guardian", [new PublicKey(args.guardian)], () => ({
+      admin: this.signer().publicKey,
+      config: new PublicKey(args.config),
+      ...this.cpiEvents(),
+    }));
+  }
+
+  initFlowLimiter(args: InitFlowLimiterArgs) {
+    return this.send(
+      "init_flow_limiter",
+      [this.arg("init_flow_limiter", "args", args)],
+      () => {
+        const config = new PublicKey(args.config);
+        return {
+          admin: this.signer().publicKey,
+          config,
+          mint: new PublicKey(args.mint),
+          vault: new PublicKey(args.vault),
+          flowLimiter: this.flowPda(config, args.mint),
+          systemProgram: SystemProgram.programId,
+        };
+      },
+    );
+  }
+
+  tightenLimits(args: {
+    config: Address;
+    mint: Address;
+    params: LimiterParams;
+  }) {
+    return this.send(
+      "tighten_limits",
+      [this.arg("tighten_limits", "params", args.params)],
+      () => {
+        const config = new PublicKey(args.config);
+        return {
+          admin: this.signer().publicKey,
+          config,
+          flowLimiter: this.flowPda(config, args.mint),
+          ...this.cpiEvents(),
+        };
+      },
+    );
+  }
+
+  freezeHeld(args: HoldArgs) {
+    return this.send("freeze_held", [], () => ({
+      authority: this.signer().publicKey,
+      config: new PublicKey(args.config),
+      hold: new PublicKey(args.hold),
+      ...this.cpiEvents(),
+    }));
+  }
+
+  async proposeConfig(args: { config: Address; action: ConfigAction }) {
+    const config = new PublicKey(args.config);
+    const current = await this.fetch<ProtocolConfig>("ProtocolConfig", config);
+    if (!current) {
+      throw clientError("That protocol isn't registered.", {
+        errorName: "AccountNotInitialized",
+        source: "breakglass",
+      });
+    }
+    return this.send(
+      "propose_config",
+      [this.arg("propose_config", "action", args.action)],
+      () => {
+        const wallet = this.signer().publicKey;
+        return {
+          payer: wallet,
+          admin: wallet,
+          config,
+          pending: this.changePda(config, current.account.nextChangeId),
+          systemProgram: SystemProgram.programId,
+          ...this.cpiEvents(),
+        };
+      },
+    );
+  }
+
+  /** No release_held instruction: it is a timelocked releaseHeld change. */
+  releaseHeld(args: HoldArgs) {
+    return this.proposeConfig({
+      config: args.config,
+      action: { kind: "releaseHeld", hold: args.hold },
+    });
+  }
+
+  /** Anyone can execute; the signer only pays the fee. */
+  async executeConfig(args: ChangeArgs) {
+    const config = new PublicKey(args.config);
+    const pending = new PublicKey(args.change);
+    const change = await this.fetch<PendingConfig>("PendingConfig", pending);
+    if (!change) {
+      throw clientError("That change doesn't exist.", {
+        errorName: "AccountNotInitialized",
+        source: "breakglass",
+      });
+    }
+    const action = change.account.action;
+    return this.send("execute_config", [], () => ({
+      config,
+      pending,
+      flowLimiter:
+        action.kind === "raiseLimits"
+          ? this.flowPda(config, action.mint)
+          : null,
+      hold: action.kind === "releaseHeld" ? new PublicKey(action.hold) : null,
+      ...this.cpiEvents(),
+    }));
+  }
+
+  vetoConfig(args: ChangeArgs) {
+    return this.send("veto_config", [], () => ({
+      guardian: this.signer().publicKey,
+      config: new PublicKey(args.config),
+      pending: new PublicKey(args.change),
+      ...this.cpiEvents(),
+    }));
+  }
+
+  cancelConfig(args: ChangeArgs) {
+    return this.send("cancel_config", [], () => ({
+      admin: this.signer().publicKey,
+      config: new PublicKey(args.config),
+      pending: new PublicKey(args.change),
+      ...this.cpiEvents(),
+    }));
+  }
+
+  // Through the test vault: these need its IDL (checkpoint B).
+
+  private vaultNotConnected(): Promise<never> {
     return Promise.reject(
-      clientError("Sending transactions on devnet arrives in step 6.2.", {
-        errorName: "NotLiveYet",
+      clientError("The test vault isn't connected on devnet yet.", {
+        errorName: "TestVaultNotConnected",
       }),
     );
   }
 
-  initializeConfig = () => this.notYet();
-  pause = () => this.notYet();
-  renewPause = () => this.notYet();
-  unpause = () => this.notYet();
-  removeGuardian = () => this.notYet();
-  initFlowLimiter = () => this.notYet();
-  tightenLimits = () => this.notYet();
-  freezeHeld = () => this.notYet();
-  rejectHeld = () => this.notYet();
-  claimHeld = () => this.notYet();
-  releaseHeld = () => this.notYet();
-  proposeConfig = () => this.notYet();
-  executeConfig = () => this.notYet();
-  vetoConfig = () => this.notYet();
-  cancelConfig = () => this.notYet();
-  deposit = () => this.notYet();
-  withdraw = () => this.notYet();
+  rejectHeld = () => this.vaultNotConnected();
+  claimHeld = () => this.vaultNotConnected();
+  deposit = () => this.vaultNotConnected();
+  withdraw = () => this.vaultNotConnected();
 
   /** Acks need the monitor's API token, which never goes in the browser bundle. */
   ackIncident(id: string, request: AckRequest): Promise<Incident> {
@@ -420,9 +775,11 @@ export class LiveClient implements BreakglassClient {
       }, 1500);
     };
     const id = this.connection.onLogs(this.program, notify, "confirmed");
+    this.listeners.add(onChange);
     const poll = setInterval(notify, 30_000);
     return () => {
       clearInterval(poll);
+      this.listeners.delete(onChange);
       if (timer) clearTimeout(timer);
       void this.connection.removeOnLogsListener(id).catch(() => {});
     };

@@ -2,11 +2,12 @@
 
 import {
   ConnectionProvider,
+  useAnchorWallet,
   useWallet,
   WalletProvider,
 } from "@solana/wallet-adapter-react";
 import { useEffect, useRef, type ReactNode } from "react";
-import { getMockClient } from "@/lib/breakglass/create-client";
+import { getLiveClient, getMockClient } from "@/lib/breakglass/create-client";
 import { MOCK_WALLETS } from "@/lib/breakglass/mock/seed";
 import { env } from "@/lib/env";
 import { reportWalletError } from "./wallet-errors";
@@ -24,6 +25,7 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
     <ConnectionProvider endpoint={env.rpcUrl}>
       <WalletProvider wallets={WALLETS} autoConnect onError={reportWalletError}>
         <MockWalletSync />
+        <LiveWalletSync />
         {children}
       </WalletProvider>
     </ConnectionProvider>
@@ -48,5 +50,14 @@ function MockWalletSync() {
     previous.current = address;
   }, [address]);
 
+  return null;
+}
+
+/** In live mode, the connected wallet signs the live client's writes. */
+function LiveWalletSync() {
+  const wallet = useAnchorWallet();
+  useEffect(() => {
+    getLiveClient()?.setWallet(wallet ?? null);
+  }, [wallet]);
   return null;
 }

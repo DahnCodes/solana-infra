@@ -87,7 +87,7 @@ src/
 
 ## Current state (Nov 27 2026)
 
-- Branch `frontend` on `DahnCodes/solana-infra`. Last commit: `5.4 Readable messages for every error`.
+- Branch `frontend` on `DahnCodes/solana-infra`. Last commit: `6.2 Live Breakglass writes`.
 - **0.1** to **0.4** done. The setup-check page at `/` lists the config, and a `.env.local` value overrides the defaults.
 - pnpm 12 refuses packages published less than 24 hours ago (`minimumReleaseAge`). Keep the policy; if a fresh version is needed, widen the range in `package.json` instead of adding an exclusion.
 - `next.config.ts` has `experimental.agentFeedback` on, so `next dev` appends a feedback block to `AGENTS.md`. The human chose to keep the setting, and the block is committed.
@@ -129,6 +129,8 @@ src/
 
 - **5.4** done: `explainError` (`src/lib/breakglass/messages.ts`) is the one way a failure becomes words (toasts, error notes, register rows). It reads the error against the program that failed (`ClientError.source`: breakglass, protocol, token, system, wallet, network, monitor), because the test vault also numbers its errors from 6000 (`PROTOCOL_ERRORS`). Covered: all 31 Breakglass errors, the test vault's 6, Anchor's account checks (`ANCHOR_ERRORS`), token errors, wallet declined, no SOL for fees, expired blockhash, network. Unknown codes say which program failed and the code, never a blank. `live/parse-error.ts` (`toClientError`) reads AnchorErrors, simulation logs (innermost "Program X failed") and wallet errors; tested.
 - Batch run (Nov 28): the human asked to do every step that doesn't need the backend or the human in one go, without stopping: 5.4, 6.2 (Breakglass writes), 7.1 (attack panel on the mock), 4.2 (landing page, plan approved by that request), 8.1/8.2, 8.4, then prepare 8.3.
+
+- **6.2 started**: `LiveClient` sends every Breakglass instruction from the connected wallet (`SolanaProvider`'s `LiveWalletSync` → `setWallet`): initialize_config, init_flow_limiter, pause, renew_pause, unpause, remove_guardian, tighten_limits, freeze_held, propose_config (and releaseHeld as a proposal), execute_config (with the limiter or hold it needs), veto_config, cancel_config. Every account is passed explicitly (`accountsStrict`); arguments go through `toIdl` in `live/convert.ts` (round-trip tested against Anchor's encoder for every ConfigAction and option field); events are decoded from the confirmed transaction; failures go through `toClientError`. Checked on devnet by simulation only (nothing signed): the registration transaction for the test vault, as its upgrade authority, simulates OK with its events; pause before registration fails with AccountNotInitialized as it should. Not done: reject, claim, deposit and withdraw go through the test vault and wait for its IDL; no write has been sent for real yet (needs the registered protocol and the human's wallet).
 
 ### Checkpoint A (reached Nov 28; waiting for the human to confirm)
 
@@ -184,7 +186,7 @@ The checklist was first written when the product was imagined as a vault that ho
 | 5.4  | ✅      | Map program errors to readable messages                                                  | A             | Every program error has a message                                              | Must     |
 | B    |         | **Checkpoint B:** devnet program ID, test token mint, demo protocol config               |               | The human has shared the addresses                                             | Must     |
 | 6.1  | started | TypeScript client from the IDL; devnet reads                                             | A, B          | The dashboard reads a real devnet config                                       | Must     |
-| 6.2  |         | Devnet writes, one per instruction                                                       | 6.1           | Each instruction succeeds on devnet                                            | Must     |
+| 6.2  | started | Devnet writes, one per instruction                                                       | 6.1           | Each instruction succeeds on devnet                                            | Must     |
 | 6.3  |         | Live updates (account subscriptions or monitor `/stream`)                                | 6.1           | The dashboard updates without a refresh                                        | Must     |
 | 6.4  |         | Switch to live mode and test every flow end to end                                       | 6.2, 6.3      | Every flow passes on devnet with a fresh wallet                                | Must     |
 | C    |         | **Checkpoint C:** monitor API, guardian bot and demo/attack scripts, and how to run them |               | The human has shared the commands or URLs                                      | Must     |

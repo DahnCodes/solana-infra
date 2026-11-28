@@ -116,3 +116,64 @@ export function fromDefined(
   }
   return out;
 }
+
+/** How to build Anchor's values, passed in so this file stays Anchor-free. */
+export type Makers = {
+  bn: (value: bigint | number) => unknown;
+  key: (base58: string) => unknown;
+};
+
+/**
+ * The inverse of fromIdl: our model → what Anchor's Program encoder takes
+ * (BN for integers above u32, PublicKey, camelCase fields and enum
+ * variants). Enum literals and { kind } objects become { variant: {...} }.
+ */
+export function toIdl(
+  value: unknown,
+  type: IdlType,
+  idl: IdlLike,
+  make: Makers,
+): unknown {
+  if (typeof type === "string") {
+    if (type === "u64" || type === "u128" || type === "i64") {
+      return make.bn(value as bigint | number);
+    }
+    if (type === "pubkey") return make.key(value as string);
+    return value;
+  }
+  if ("vec" in type) {
+    return (value as unknown[]).map((v) => toIdl(v, type.vec, idl, make));
+  }
+  if ("array" in type) {
+    return (value as unknown[]).map((v) => toIdl(v, type.array[0], idl, make));
+  }
+  if ("option" in type) {
+    return value === null || value === undefined
+      ? null
+      : toIdl(value, type.option, idl, make);
+  }
+  const def = idl.types?.find((t) => t.name === type.defined.name);
+  if (!def) throw new Error(`The IDL has no type ${type.defined.name}.`);
+  if (def.type.kind === "struct") {
+    const v = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const f of def.type.fields ?? []) {
+      out[camel(f.name)] = toIdl(v[camel(f.name)], f.type, idl, make);
+    }
+    return out;
+  }
+  const kind =
+    typeof value === "string" ? value : (value as { kind: string }).kind;
+  const variant = def.type.variants.find((x) => camel(x.name) === kind);
+  if (!variant) throw new Error(`Unknown ${def.name} variant ${kind}.`);
+  const inner: Record<string, unknown> = {};
+  for (const f of variant.fields ?? []) {
+    inner[camel(f.name)] = toIdl(
+      (value as Record<string, unknown>)[camel(f.name)],
+      f.type,
+      idl,
+      make,
+    );
+  }
+  return { [kind]: inner };
+}
