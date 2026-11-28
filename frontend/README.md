@@ -4,7 +4,7 @@ The web app for Breakglass, an emergency brake for Solana protocols. Breakglass 
 
 This app is where protocols, admins, guardians and users watch the gate and act on it. The backend (Anchor program, TypeScript client and monitor) lives in the rest of this repo; the app builds against its contract in `docs/FRONTEND.md` on the `backend` branch.
 
-**Live demo:** _link added after the Vercel deploy (step 8.3)._
+**Live demo:** https://breakglass-seven.vercel.app (demo data; no wallet or install needed)
 
 ![Landing page](docs/screenshots/landing.jpg)
 
@@ -79,6 +79,8 @@ A value that is set but invalid (a typo in the cluster, a malformed address) sto
 3. Set the production branch to `frontend` (or deploy that branch).
 4. Environment variables: none are needed for the demo (it runs on demo data). For devnet, add `NEXT_PUBLIC_DATA_MODE=live`, and `NEXT_PUBLIC_MONITOR_API_URL` once the monitor is hosted.
 5. Deploy, open the link with a fresh browser profile, and put the link at the top of this README.
+
+Or from this folder with the CLI (how the live demo was deployed): `npx vercel@latest` (project name in lowercase), then `npx vercel@latest --prod`.
 
 ## Scripts
 
