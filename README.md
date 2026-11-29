@@ -7,6 +7,18 @@ Emergency circuit breaker and outflow gate for Solana protocols. An independent 
 - Where the build is: [`docs/PROGRESS.md`](docs/PROGRESS.md)
 - **Building a frontend?** Start at [`docs/FRONTEND.md`](docs/FRONTEND.md): program IDs, PDAs, instructions, events, error codes and the monitor HTTP API, plus the TypeScript client in [`clients/ts`](clients/ts).
 
+## Try it
+
+- **Live demo:** https://breakglass-seven.vercel.app. Nothing to install and no wallet needed: it runs on demo data that follows the program's own rules. Act as the admin, the guardian or a user, move the clock forward, and run the attack simulation.
+- **Web app:** [`frontend/`](frontend/) (Next.js). Its [README](frontend/README.md) covers the screens, setup and how it's built.
+
+### Deployed on devnet
+
+| Program                          | Address                                                                                                                                         |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Breakglass                       | [`AiMhNgDgXLQ68FhZrYczUiGxDxDeDxNFDTurqNFPP5kB`](https://explorer.solana.com/address/AiMhNgDgXLQ68FhZrYczUiGxDxDeDxNFDTurqNFPP5kB?cluster=devnet) |
+| Test vault (example protocol)    | [`2orgNn8kfHVQi8EMxa86zntq8BbwQefXPtpZiQTfgPyn`](https://explorer.solana.com/address/2orgNn8kfHVQi8EMxa86zntq8BbwQefXPtpZiQTfgPyn?cluster=devnet) |
+
 ## Layout
 
 ```
@@ -18,6 +30,7 @@ tests/                  TypeScript integration tests (run by `anchor test`)
 scripts/                demo and attack scripts you run by hand
 monitor/                off-chain monitor + alerts + guardian bot (separate Cargo workspace)
 docs/                   spec, build plan, progress, frontend contract
+frontend/               web app (Next.js): dashboard, holds, rules, activity, attack simulation
 ```
 
 ## 1. Install the tools (one time)
