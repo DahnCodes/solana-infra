@@ -1,0 +1,7 @@
+# Never upload build output, dependencies or local settings to Vercel;
+# it installs and builds from source (see vercel.json).
+.next
+node_modules
+.env*.local
+.env
+*.tsbuildinfo
